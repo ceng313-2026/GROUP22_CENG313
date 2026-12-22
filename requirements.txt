@@ -3,5 +3,12 @@ numpy
 matplotlib
 seaborn
 librosa
+soundfile
 scikit-learn
+lightgbm
+torch
+torchvision
+timm
+tqdm
+joblib
 kaggle

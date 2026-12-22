@@ -1,6 +1,15 @@
 data/
 sample_audio/
+cache/
+checkpoints/
 *.ogg
+*.wav
 *.csv
+!submissions/*.csv
 *.zip
+*.npy
+*.npz
+*.pt
+*.pth
 __pycache__/
+.ipynb_checkpoints/
