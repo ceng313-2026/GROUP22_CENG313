@@ -1,35 +1,71 @@
-# GROUP22_CENG313
-# CENG313 Data Science Project - GROUP22
+# GROUP22_CENG313 — BirdCLEF 2025 Acoustic Species Identification
 
-## Proje Bilgileri
-* **Yarışma:** BirdCLEF 2025 (Kaggle)(https://www.kaggle.com/competitions/birdclef-2025)
-* **Öğrenci Adı Soyadı:** Mehmet Emin Arık
-* **Öğrenci Numarası:** 24118080092
-* **GitHub Kullanıcı Adı:** emnark
-* **Kaggle Profili:** https://www.kaggle.com/emnark
-
-## Proje Tanımı
-Bu projede Kolombiya El Silencio bölgesindeki 200'den fazla hayvan türünün ses kayıtları üzerinden tür tespiti yapılması hedeflenmektedir.
-
-## Repository Yapısı
-* `assignment1_eda_baseline.ipynb`: Keşifçi Veri Analizi (EDA) ve Temel Model (Baseline)
-* `src/`: Veri işleme (`data.py`), model (`models.py`) ve yardımcı metrik (`utils.py`) scriptleri
-* `requirements.txt`: Proje bağımlılıkları
-* `submissions/`: Değerlendirme ve skor çıktıları
-
-## Kurulum ve Veri İndirme (How to Download & Run)
-Veri dosyaları boyut ve Kaggle kuralları gereği repoya dahil edilmemiştir.
-
-1. Gerekli kütüphaneleri yükleyin:
-   ```bash
-   pip install -r requirements.txt
-  
-## Assignment 1 Results (EDA & Baseline)
+## Project Information
+* **Course:** CENG313 — Introduction to Data Science (Gazi University, Fall 2026)
+* **Competition:** [BirdCLEF 2025 (Kaggle)](https://www.kaggle.com/competitions/birdclef-2025)
 * **Competition Status:** Competition closed — evaluated on a held-out split.
-* **EDA Analysis:**
-  * Analyzed metadata class imbalance (top species like `grekis`, `compau` vs rare classes).
-  * Evaluated recording quality ratings and audio duration distributions.
-  * Extracted and visualized waveforms and Mel-spectrograms at 32 kHz sampling rate.
-* **Baseline Model:** Random Forest Classifier (`n_estimators=100`)
-* **Evaluation Metric:** Macro ROC-AUC
-* **Validation / Held-out Score:** 0.7599
+* **Student Name:** Mehmet Emin Arık
+* **Student ID:** 24118080092
+* **GitHub Username:** `emnark`
+* **Kaggle Profile:** https://www.kaggle.com/emnark
+
+## Project Overview
+This project addresses multi-class acoustic wildlife species identification using field audio recordings and geographical metadata collected around the El Silencio reserve in Colombia. The dataset (`train.csv`) contains 28,564 recordings across 206 species, evaluated with Macro-averaged One-vs-Rest ROC-AUC.
+
+## Repository Structure
+```text
+GROUP22_CENG313/
+├── README.md                          # Project documentation, setup, logs, and results
+├── requirements.txt                   # Python dependencies
+├── .gitignore                         # Excludes raw data, audio files, caches, and checkpoints
+├── assignment1_eda_baseline.ipynb     # Assignment 1: EDA and metadata baseline
+├── assignment2_solution.ipynb         # Assignment 2: Multimodal acoustic + metadata solution
+├── src/
+│   ├── __init__.py
+│   ├── data.py                        # Data loading, feature engineering, audio & spectrogram pipeline
+│   ├── models.py                      # Baseline RF, 5-fold LightGBM, EfficientNet-B0 CNN, multimodal fusion
+│   └── utils.py                       # Macro ROC-AUC, evaluation reports, and diagnostic plots
+└── submissions/                       # Saved evaluation tables and result figures
+```
+
+## How to Download Data & Run the Notebooks
+Raw datasets and `.ogg` audio recordings are excluded from the repository due to Kaggle rules and file size limits. Both notebooks are designed to run directly in Google Colab (T4 GPU recommended for Assignment 2).
+
+1. Clone the repository and install dependencies:
+   ```bash
+   git clone https://github.com/ceng313-2026/GROUP22_CENG313.git
+   cd GROUP22_CENG313
+   pip install -r requirements.txt
+   ```
+2. Provide your Kaggle API credentials (`KAGGLE_USERNAME` and `KAGGLE_KEY`) in the setup cell of the notebook (do not commit real API keys).
+3. Run the notebooks top-to-bottom (**Restart & Run All**):
+   * `assignment1_eda_baseline.ipynb`: Exploratory Data Analysis and baseline Random Forest (`tag: assignment1`).
+   * `assignment2_solution.ipynb`: Feature engineering, classical acoustic features, 2D CNN (`EfficientNet-B0`) on log-Mel spectrograms, multimodal fusion, and error analysis.
+
+## Approach & Evaluation Results
+All models are evaluated on the exact same stratified 20% held-out validation split (`top_n=5`, `random_state=42`, `764` validation recordings) using **Macro ROC-AUC**.
+
+### Assignment 1 — EDA & Baseline (`tag: assignment1`)
+* Analyzed class imbalance, audio quality ratings, and 32 kHz 128-bin log-Mel spectrograms.
+* Trained a metadata-only `RandomForestClassifier` (`n_estimators=100`) on `latitude`, `longitude`, and `rating`.
+* **Held-out Macro ROC-AUC:** `0.7599`
+
+### Assignment 2 — Proposed Multimodal Solution
+* **Metadata Feature Engineering:** Haversine distance to El Silencio, trigonometric coordinate encodings, rating indicators, vocalization annotations, collection encoding, and recordist frequency with 5-fold Stratified CV LightGBM.
+* **Acoustic Feature Pipeline:** 54 summary features (MFCC mean/std, spectral centroid, bandwidth, rolloff, flatness, ZCR, RMS, chroma) extracted from 5-second 32 kHz audio clips.
+* **Deep Learning (2D CNN):** Pretrained `EfficientNet-B0` (`timm`) trained on `128 x 313` log-Mel spectrograms with SpecAugment, Mixup, class-weighted cross-entropy, AdamW, and CosineAnnealingLR.
+* **Multimodal Fusion:** Late probability fusion combining `EfficientNet-B0` spectrogram predictions with `Acoustic + Metadata LightGBM` predictions.
+
+| Model | Modality | Held-out Macro ROC-AUC | Macro F1 | Accuracy |
+| :--- | :--- | :---: | :---: | :---: |
+| 0. Assignment 1 Baseline (RF) | Raw Metadata | `0.7599` | `0.48` | `0.48` |
+| 1. LightGBM (5-Fold CV) | Engineered Metadata | *(run notebook)* | *(run notebook)* | *(run notebook)* |
+| 2A. LightGBM (5-Fold CV) | Classical Acoustic | *(run notebook)* | *(run notebook)* | *(run notebook)* |
+| 2B. LightGBM (5-Fold CV) | Acoustic + Metadata | *(run notebook)* | *(run notebook)* | *(run notebook)* |
+| 3. EfficientNet-B0 2D CNN | Log-Mel Spectrograms | *(run notebook)* | *(run notebook)* | *(run notebook)* |
+| 4. Proposed Multimodal Fusion | Spectrograms + Acoustic + Metadata | *(run notebook)* | *(run notebook)* | *(run notebook)* |
+
+## Progress Logs & Evaluation History
+* **Nov 2026:** Completed dataset EDA, audio spectrogram inspection, and metadata baseline (`0.7599` Macro ROC-AUC). Tagged `assignment1`.
+* **Dec 2026:** Built modular acoustic & spectrogram pipeline in `src/data.py`, added 5-fold LightGBM, `EfficientNet-B0` 2D CNN with SpecAugment/Mixup, and multimodal fusion in `src/models.py` and `src/utils.py`.
+* **Kaggle Submission History:** Competition closed to new leaderboard submissions; all iterations are benchmarked on the fixed 20% stratified held-out split (`submissions/assignment2_results.csv`).
