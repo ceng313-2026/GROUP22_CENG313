@@ -35,11 +35,7 @@ def preprocess_metadata(df, top_n=5):
 
 
 def get_top_species_split(df, top_n=5, test_size=0.2, random_state=42, drop_na_geo=True):
-    """
-    Creates a stratified train/validation split for the top-N most frequent species.
-    With top_n=5, test_size=0.2, random_state=42, drop_na_geo=True, this matches
-    the exact held-out validation split used in Assignment 1 (764 samples).
-    """
+    # En sık görülen top_n tür için stratified bölme
     top_species = df["primary_label"].value_counts().head(top_n).index.tolist()
     df_sub = df[df["primary_label"].isin(top_species)].copy()
     if drop_na_geo:
@@ -95,10 +91,7 @@ def _count_list_column(series):
 
 
 def engineer_metadata_features(df, fit_stats=None):
-    """
-    Builds engineered tabular features from recording metadata without data leakage.
-    Pass fit_stats=None on training data, then reuse the returned fit_stats on validation data.
-    """
+    # Metadata özellik mühendisliği
     out = pd.DataFrame(index=df.index)
 
     lat = df["latitude"].astype(float)
@@ -166,12 +159,6 @@ def compute_melspec(audio_path, sr=32000, n_mels=128, fmin=50, fmax=14000):
 
 
 def load_audio_clip(audio_path, sr=32000, duration=5.0, random_crop=False):
-    """
-    Loads an audio file at 32 kHz and returns a fixed-length clip.
-    If shorter than target duration, loops/pads the signal.
-    If longer, selects either a random crop (training) or the highest-energy
-    5-second window (validation/inference).
-    """
     target_len = int(sr * duration)
     try:
         y, file_sr = sf.read(audio_path, dtype="float32", always_2d=False)
@@ -195,7 +182,7 @@ def load_audio_clip(audio_path, sr=32000, duration=5.0, random_crop=False):
             start = np.random.randint(0, len(y) - target_len + 1)
             y = y[start : start + target_len]
         else:
-            # Pick the 5-second window with highest RMS energy to avoid leading silence
+            # En yüksek enerjili 5 saniyelik pencereyi seç
             step = max(sr // 2, 1)
             best_start = 0
             best_energy = -1.0
@@ -240,9 +227,6 @@ def waveform_to_melspec(
 
 
 def extract_acoustic_features(audio_path, sr=32000, duration=5.0, n_mfcc=20):
-    """
-    Extracts a 54-dimensional vector of summary acoustic features from a 5s audio clip.
-    """
     n_features = n_mfcc * 2 + 14
     if not os.path.exists(audio_path):
         return np.zeros(n_features, dtype=np.float32)
@@ -315,9 +299,6 @@ def extract_acoustic_dataset(
     n_jobs=-1,
     cache_path=None,
 ):
-    """
-    Extracts classical acoustic features for all recordings in df using parallel workers.
-    """
     if cache_path and os.path.exists(cache_path):
         cached = np.load(cache_path)
         if cached.shape[0] == len(df):
@@ -346,9 +327,6 @@ def precompute_spectrograms(
     n_mels=128,
     n_jobs=-1,
 ):
-    """
-    Precomputes and saves log-Mel spectrograms as float16 numpy array for fast CNN training.
-    """
     if os.path.exists(cache_path):
         specs = np.load(cache_path)
         if specs.shape[0] == len(df):
@@ -373,9 +351,7 @@ def precompute_spectrograms(
 
 
 def apply_spec_augment(spec, num_time_masks=2, num_freq_masks=2, max_time_pct=0.12, max_freq_pct=0.12):
-    """
-    Applies SpecAugment (time and frequency masking) on a 2D spectrogram array (freq, time).
-    """
+    # SpecAugment zaman ve frekans maskeleme
     aug = spec.copy()
     n_mels, n_frames = aug.shape
     max_f = max(1, int(n_mels * max_freq_pct))
@@ -395,10 +371,6 @@ def apply_spec_augment(spec, num_time_masks=2, num_freq_masks=2, max_time_pct=0.
 
 
 class BirdSpectrogramDataset(Dataset):
-    """
-    PyTorch Dataset serving 3-channel log-Mel spectrograms with optional SpecAugment.
-    """
-
     def __init__(self, spectrograms, labels, augment=False):
         self.spectrograms = spectrograms
         self.labels = np.asarray(labels, dtype=np.int64)
@@ -411,10 +383,9 @@ class BirdSpectrogramDataset(Dataset):
         spec = self.spectrograms[idx].astype(np.float32)
         if self.augment:
             spec = apply_spec_augment(spec)
-            # Random small gain/brightness jitter
             gain = np.random.uniform(0.9, 1.1)
             spec = np.clip(spec * gain, 0.0, 1.0)
 
-        # Repeat 1-channel spectrogram across 3 channels for pretrained vision backbones
+        # 3 kanallı girdi oluştur
         img = np.stack([spec, spec, spec], axis=0)
         return torch.from_numpy(img), torch.tensor(self.labels[idx], dtype=torch.long)

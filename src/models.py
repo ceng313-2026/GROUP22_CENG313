@@ -52,10 +52,7 @@ def build_lgbm_model(num_classes=5, random_state=42, **overrides):
 
 
 def train_lgbm_cv(X_train, y_train, X_val, num_classes=5, n_splits=5, random_state=42, **overrides):
-    """
-    Trains a 5-fold stratified LightGBM ensemble and returns out-of-fold train
-    probabilities, averaged validation probabilities, and trained fold models.
-    """
+    # 5-fold stratified LightGBM eğitimi
     y_train_arr = np.asarray(y_train)
     oof_proba = np.zeros((len(X_train), num_classes), dtype=np.float32)
     val_proba = np.zeros((len(X_val), num_classes), dtype=np.float32)
@@ -87,10 +84,6 @@ def train_lgbm_cv(X_train, y_train, X_val, num_classes=5, n_splits=5, random_sta
 
 
 class BirdAudioCNN(nn.Module if nn is not None else object):
-    """
-    Pretrained 2D CNN backbone (via timm) for log-Mel spectrogram classification.
-    """
-
     def __init__(self, backbone_name="efficientnet_b0", num_classes=5, pretrained=True, drop_rate=0.3):
         super().__init__()
         self.backbone = timm.create_model(
@@ -149,11 +142,7 @@ def train_cnn_model(
     seed=42,
     device=None,
 ):
-    """
-    Trains a 2D CNN on log-Mel spectrograms with class-weighted loss, Mixup,
-    CosineAnnealingLR, and mixed precision on CUDA.
-    Returns (best_model, best_val_probs, history).
-    """
+    # Log-Mel spektrogramlar üzerinde CNN eğitimi
     torch.manual_seed(seed)
     np.random.seed(seed)
     if device is None:
@@ -231,7 +220,7 @@ def train_cnn_model(
         scheduler.step()
         train_loss = running_loss / max(n_samples, 1)
 
-        # Validation pass
+        # Doğrulama aşaması
         model.eval()
         val_loss_sum = 0.0
         val_n = 0
@@ -277,9 +266,6 @@ def train_cnn_model(
 
 
 def fuse_probabilities(prob_list, weights):
-    """
-    Combines predicted probability matrices using normalized convex weights.
-    """
     w = np.asarray(weights, dtype=np.float64)
     w = w / np.sum(w)
     fused = np.zeros_like(prob_list[0], dtype=np.float64)
@@ -289,11 +275,7 @@ def fuse_probabilities(prob_list, weights):
 
 
 def search_fusion_weights(cnn_proba, tab_proba, y_true, num_classes=5, step=0.05):
-    """
-    Grid-searches the blending weight alpha in [0, 1] for:
-        fused = alpha * cnn_proba + (1 - alpha) * tab_proba
-    Returns (best_alpha, best_auc, best_proba).
-    """
+    # En iyi birleştirme ağırlığını bul
     best_alpha = 0.5
     best_auc = -1.0
     best_proba = None

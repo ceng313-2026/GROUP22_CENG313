@@ -17,10 +17,6 @@ from sklearn.preprocessing import label_binarize
 
 
 def compute_macro_auc(y_true, y_pred_proba, classes):
-    """
-    Computes Macro-averaged ROC-AUC score for multi-class predictions.
-    BirdCLEF official evaluation metric.
-    """
     y_true_bin = label_binarize(y_true, classes=classes)
     return float(
         roc_auc_score(y_true_bin, y_pred_proba, multi_class="ovr", average="macro")
@@ -28,17 +24,11 @@ def compute_macro_auc(y_true, y_pred_proba, classes):
 
 
 def print_metrics_summary(score, metric_name="Macro ROC-AUC"):
-    """
-    Utility printer for evaluation metrics.
-    """
     print(f"Validation {metric_name} Score: {score:.4f}")
 
 
 def evaluate_predictions(y_true, y_proba, class_names):
-    """
-    Computes Macro ROC-AUC, Macro F1, Accuracy, Log-Loss, and per-class ROC-AUC.
-    y_true should be integer class indices in [0, len(class_names) - 1].
-    """
+    # Çok sınıflı değerlendirme metrikleri
     y_true = np.asarray(y_true)
     y_pred = np.argmax(y_proba, axis=1)
     n_classes = len(class_names)
@@ -163,9 +153,7 @@ def plot_training_history(history, title="CNN Training & Validation History", sa
 
 
 def plot_error_spectrograms(val_df, specs, y_true, y_proba, idx_to_label, n_samples=4, save_path=None):
-    """
-    Visualizes the highest-confidence misclassified spectrograms for qualitative error analysis.
-    """
+    # En yüksek güvenle yanlış tahmin edilen kayıtlar
     y_pred = np.argmax(y_proba, axis=1)
     wrong_idx = np.where(y_pred != y_true)[0]
     if len(wrong_idx) == 0:
