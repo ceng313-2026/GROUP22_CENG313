@@ -54,18 +54,26 @@ All models are evaluated on the exact same stratified 20% held-out validation sp
 * **Metadata Feature Engineering:** Haversine distance to El Silencio, trigonometric coordinate encodings, rating indicators, vocalization annotations, collection encoding, and recordist frequency with 5-fold Stratified CV LightGBM.
 * **Acoustic Feature Pipeline:** 54 summary features (MFCC mean/std, spectral centroid, bandwidth, rolloff, flatness, ZCR, RMS, chroma) extracted from 5-second 32 kHz audio clips.
 * **Deep Learning (2D CNN):** Pretrained `EfficientNet-B0` (`timm`) trained on `128 x 313` log-Mel spectrograms with SpecAugment, Mixup, class-weighted cross-entropy, AdamW, and CosineAnnealingLR.
-* **Multimodal Fusion:** Late probability fusion combining `EfficientNet-B0` spectrogram predictions with `Acoustic + Metadata LightGBM` predictions.
+* **Multimodal Fusion:** Late probability fusion combining `EfficientNet-B0` spectrogram predictions (`0.80`) with `Acoustic + Metadata LightGBM` predictions (`0.20`). Fixed `70/30` fusion also achieves `0.9918` Macro ROC-AUC.
 
-| Model | Modality | Held-out Macro ROC-AUC | Macro F1 | Accuracy |
-| :--- | :--- | :---: | :---: | :---: |
-| 0. Assignment 1 Baseline (RF) | Raw Metadata | `0.7599` | `0.48` | `0.48` |
-| 1. LightGBM (5-Fold CV) | Engineered Metadata | *(run notebook)* | *(run notebook)* | *(run notebook)* |
-| 2A. LightGBM (5-Fold CV) | Classical Acoustic | *(run notebook)* | *(run notebook)* | *(run notebook)* |
-| 2B. LightGBM (5-Fold CV) | Acoustic + Metadata | *(run notebook)* | *(run notebook)* | *(run notebook)* |
-| 3. EfficientNet-B0 2D CNN | Log-Mel Spectrograms | *(run notebook)* | *(run notebook)* | *(run notebook)* |
-| 4. Proposed Multimodal Fusion | Spectrograms + Acoustic + Metadata | *(run notebook)* | *(run notebook)* | *(run notebook)* |
+| Model | Modality | Macro ROC-AUC | Macro F1 | Accuracy | Log-Loss |
+| :--- | :--- | :---: | :---: | :---: | :---: |
+| 0. Assignment 1 Baseline (RF) | Raw Metadata | `0.7599` | `0.4766` | `0.4751` | `2.3359` |
+| 1. LightGBM (5-Fold CV) | Engineered Metadata | `0.8057` | `0.4998` | `0.4974` | `1.1893` |
+| 2A. LightGBM (5-Fold CV) | Classical Acoustic | `0.9448` | `0.7720` | `0.7683` | `0.6231` |
+| 2B. LightGBM (5-Fold CV) | Acoustic + Metadata | `0.9625` | `0.8217` | `0.8181` | `0.5056` |
+| 3. EfficientNet-B0 2D CNN | Log-Mel Spectrograms | `0.9895` | `0.9202` | `0.9202` | `0.2457` |
+| **4. Proposed Multimodal Fusion** | **Spectrograms + Acoustic + Metadata** | **`0.9920`** | **`0.9220`** | **`0.9215`** | **`0.2424`** |
+
+### Saved Evaluation Artifacts
+* Evaluation summary table: `submissions/assignment2_results.csv`
+* Model comparison chart: `submissions/model_comparison.png`
+* Per-class ROC curves: `submissions/roc_curves.png`
+* Normalized confusion matrix: `submissions/confusion_matrix.png`
+* Misclassified spectrogram error analysis: `submissions/error_spectrograms.png`
 
 ## Progress Logs & Evaluation History
 * **Nov 2026:** Completed dataset EDA, audio spectrogram inspection, and metadata baseline (`0.7599` Macro ROC-AUC). Tagged `assignment1`.
 * **Dec 2026:** Built modular acoustic & spectrogram pipeline in `src/data.py`, added 5-fold LightGBM, `EfficientNet-B0` 2D CNN with SpecAugment/Mixup, and multimodal fusion in `src/models.py` and `src/utils.py`.
+* **Dec 2026 (Final):** Evaluated all 6 modeling stages on the exact 764-sample held-out split on Google Colab T4 GPU, improving Macro ROC-AUC from `0.7599` to **`0.9920`** (`+0.2321`) and Accuracy from `47.5%` to **`92.2%`**.
 * **Kaggle Submission History:** Competition closed to new leaderboard submissions; all iterations are benchmarked on the fixed 20% stratified held-out split (`submissions/assignment2_results.csv`).
